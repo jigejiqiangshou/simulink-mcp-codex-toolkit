@@ -1,0 +1,15 @@
+[
+  {
+    "label": "detect",
+    "tool": "detect_matlab_toolboxes",
+    "args": {}
+  },
+  {
+    "label": "matlab_ready",
+    "tool": "evaluate_matlab_code",
+    "args": {
+      "project_path": "<YOUR_SIMULINK_PROJECT_DIR>",
+      "code": "v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);"
+    }
+  }
+]

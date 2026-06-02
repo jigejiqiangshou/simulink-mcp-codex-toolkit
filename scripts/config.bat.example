@@ -1,0 +1,6 @@
+@echo off
+
+set "MATLAB_EXE=C:\Program Files\MATLAB\<MATLAB_RELEASE>\bin\matlab.exe"
+set "MCP_SERVER=%USERPROFILE%\.matlab\agentic-toolkits\bin\matlab-mcp-core-server.exe"
+set "MCP_TOOLS=%USERPROFILE%\.matlab\agentic-toolkits\simulink\tools\tools.json"
+set "MCP_PORT=8000"

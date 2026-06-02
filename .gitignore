@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.pyc
+
+scripts/config.bat
+
+slprj/
+*.mat
+*.slxc
+*.autosave
+
+.venv/
+venv/
+dist-temp/
+coverage/
