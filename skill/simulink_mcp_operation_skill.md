@@ -49,6 +49,13 @@ description: >-
   C:\Users\<User>\Project
   ```
 
+  在 JSON 参数中，优先使用正斜杠或转义反斜杠，例如：
+
+  ```text
+  C:/Users/<User>/Project
+  C:\\Users\\<User>\\Project
+  ```
+
   不要把 WSL/Linux 风格路径直接传给 Windows MATLAB，例如 `/c/Users/...`。
 
 - 所有仿真产物、`.slx`、`.mat`、图片导出都应在工程目录内生成，便于复查和提交。
@@ -315,6 +322,19 @@ out = sim(Model, 'ReturnWorkspaceOutputs', 'on');
      MCP SSE 网关及其 MCP server 子进程，保留 MATLAB 会话。
   3. 等网关窗口重新显示 `Listening on port 8000` 后，再启动
      `mcp_repl.py`。
+
+     Bash-like shell:
+
+     ```bash
+     python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
+     ```
+
+     Windows PowerShell:
+
+     ```powershell
+     python .\clients\mcp_repl.py --url http://host.docker.internal:8000/sse
+     ```
+
   4. 重新连接后先执行 `detect_matlab_toolboxes` 和简单
      `evaluate_matlab_code`，确认 transport、MATLAB 和工程目录恢复正常。
 

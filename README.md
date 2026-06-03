@@ -86,6 +86,12 @@ Run the Windows configuration helper first:
 scripts\ConfigureMatlabMcp.bat
 ```
 
+From Windows PowerShell, run:
+
+```powershell
+.\scripts\ConfigureMatlabMcp.bat
+```
+
 The helper detects installed MATLAB versions, checks Node.js/npm, installs or
 verifies the MathWorks MATLAB MCP Core Server, verifies the Simulink Agentic
 Toolkit `tools.json`, and writes `scripts/config.bat`. If Node.js/npm is
@@ -131,26 +137,62 @@ After configuration succeeds, start the Windows host:
 scripts\StartMatlabMcp.bat
 ```
 
+From Windows PowerShell, run:
+
+```powershell
+.\scripts\StartMatlabMcp.bat
+```
+
 The gateway window should report that it is listening on port `8000` and show
 the SSE and message endpoints, typically `/sse` and `/message`.
 
 ## Python Clients
 
-Install dependencies in the sandbox:
+Install dependencies in a Bash-like sandbox shell:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r clients/requirements.txt
+python -m pip install -r clients/requirements.txt
+```
+
+In Windows PowerShell, use:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r .\clients\requirements.txt
+```
+
+If PowerShell blocks script activation, either allow it for the current process
+or call the virtual environment Python directly:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r .\clients\requirements.txt
 ```
 
 All clients accept `--url`; the default is
 `http://host.docker.internal:8000/sse`.
 
+In a Bash-like shell:
+
 ```bash
 python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
 python clients/mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
 python clients/mcp_batch.py --url http://host.docker.internal:8000/sse examples/batch.example.json
+```
+
+In Windows PowerShell:
+
+```powershell
+python .\clients\mcp_repl.py --url http://host.docker.internal:8000/sse
+python .\clients\mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
+python .\clients\mcp_batch.py --url http://host.docker.internal:8000/sse .\examples\batch.example.json
 ```
 
 Prefer `mcp_repl.py` for real agent work. It keeps one long-lived SSE session
@@ -160,8 +202,8 @@ and reduces reconnect failures.
 
 - If `python` is not available in the sandbox, use `python3` for the client
   setup and commands.
-- The client `--help` commands require `pip install -r clients/requirements.txt`
-  first.
+- The client `--help` commands require
+  `python -m pip install -r clients/requirements.txt` first.
 - If Node.js/npm is missing during Windows configuration, allow the helper to
   install Node.js 24 or rerun it with `-InstallNode`. Use
   `-NodeSource Aliyun` for the Aliyun mirror or `-NodeSource Official` for
@@ -174,10 +216,29 @@ and reduces reconnect failures.
 - If `StartMatlabMcp.bat` cannot add the temporary firewall rule, run it as
   Administrator.
 - If the sandbox cannot reach the host port, allow local port access when the
-  sandbox platform supports it:
+  sandbox platform supports it. This opens the sandbox outbound path to the
+  Windows host gateway:
 
   ```bash
   sbx policy allow network <SANDBOX_NAME> localhost:<MCP_PORT>
+  ```
+
+  The same command can be run from PowerShell if `sbx` is available on PATH:
+
+  ```powershell
+  sbx policy allow network <SANDBOX_NAME> localhost:<MCP_PORT>
+  ```
+
+  For the default setup, that is usually:
+
+  ```bash
+  sbx policy allow network my-sandbox localhost:8000
+  ```
+
+  PowerShell:
+
+  ```powershell
+  sbx policy allow network my-sandbox localhost:8000
   ```
 
 - MATLAB project paths passed to MCP tools must be JSON-safe Windows paths:

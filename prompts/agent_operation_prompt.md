@@ -15,6 +15,9 @@ Before making or editing a model:
 Use clients/mcp_repl.py for most work:
 python clients/mcp_repl.py --url http://host.docker.internal:<MCP_PORT>/sse
 
+In Windows PowerShell:
+python .\clients\mcp_repl.py --url http://host.docker.internal:<MCP_PORT>/sse
+
 After the ready message, send one JSON tool call per line. Examples:
 {"id":"detect","tool":"detect_matlab_toolboxes","args":{}}
 {"id":"pwd","tool":"evaluate_matlab_code","args":{"project_path":"<YOUR_SIMULINK_PROJECT_DIR>","code":"fprintf('pwd=%s\\n', pwd);"}}
