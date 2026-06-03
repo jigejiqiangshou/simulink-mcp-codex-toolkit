@@ -19,6 +19,26 @@ and operate MATLAB/Simulink MCP access.
 - `supergateway_fixed/`: local `supergateway` 3.4.3 fork with stdio-to-SSE session cleanup fixes.
 - `examples/batch.example.json`: lightweight batch-call example.
 
+## Intended Use
+
+This toolkit is designed for sandboxed or containerized coding agents that
+cannot directly run MATLAB on the Windows host. It bridges the official
+MathWorks MATLAB MCP Core Server through a local SSE gateway so an agent can
+inspect, query, and edit Simulink models from the sandbox.
+
+It is most useful for Codex-like workflows that need:
+
+- Windows-host MATLAB/Simulink session startup and sharing.
+- An SSE bridge from stdio MCP to sandbox-accessible HTTP.
+- Python clients for MCP connection tests and batch calls.
+- Agent prompts and operating rules for safer `.slx` model work.
+
+This project is not a replacement for MathWorks MATLAB, Simulink, MATLAB MCP
+Core Server, or Simulink Agentic Toolkit. It is also not a one-click IDE
+integration layer for GitHub Copilot, Cursor, Trae, Claude Desktop, or similar
+tools. If an IDE agent already supports MCP directly, prefer the official
+MathWorks setup and reuse only the Simulink operation skill when needed.
+
 ## Agent-First Usage
 
 Give the agent this repository and start with:
