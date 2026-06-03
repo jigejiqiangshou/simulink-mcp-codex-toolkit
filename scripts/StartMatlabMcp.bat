@@ -4,7 +4,7 @@ setlocal EnableExtensions
 
 if not exist "%~dp0config.bat" (
     echo Missing config.bat.
-    echo Copy scripts\config.bat.example to scripts\config.bat and edit the paths.
+    echo Run scripts\ConfigureMatlabMcp.bat to detect MATLAB, Node, and MCP tool paths.
     pause
     exit /b 1
 )

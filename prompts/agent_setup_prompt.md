@@ -13,7 +13,8 @@ Repository goal:
 
 Read these files first:
 - README.md
-- scripts/config.bat.example
+- scripts/ConfigureMatlabMcp.bat
+- scripts/ConfigureMatlabMcp.ps1
 - scripts/StartMatlabMcp.bat
 - scripts/StartMcpGatewayLoop.bat
 - clients/mcp_repl.py
@@ -27,29 +28,38 @@ Fill these placeholders from the actual machine:
 - <SANDBOX_NAME>: sandbox name if network policy commands are available.
 - <YOUR_SIMULINK_PROJECT_DIR>: Windows path to the Simulink project directory.
 
-Do the setup:
-1. Copy scripts/config.bat.example to scripts/config.bat.
-2. Edit scripts/config.bat with <MATLAB_EXE>, <MCP_SERVER>, <MCP_TOOLS>, and <MCP_PORT>.
-3. On the Windows host, run scripts/StartMatlabMcp.bat as Administrator.
-4. Wait until the gateway window reports that it is listening on <MCP_PORT>.
-5. If sandbox network policy is available, allow access to the host port:
+Do the setup in two Windows-host phases:
+1. Ask the user to run scripts\ConfigureMatlabMcp.bat on the Windows host.
+2. Ask the user to report the configuration summary and any ERROR block.
+3. Confirm the summary includes existing paths for MATLAB_EXE, MCP_SERVER, and MCP_TOOLS. Do not proceed if MCP_TOOLS/tools.json is missing or empty.
+4. Ask the user to run scripts\StartMatlabMcp.bat. If adding the firewall rule fails, ask them to rerun it as Administrator.
+5. Ask the user to report whether the gateway window shows Listening on port <MCP_PORT>, an SSE endpoint, and a POST/message endpoint.
+6. If sandbox network policy is available, allow access to the host port:
    sbx policy allow network <SANDBOX_NAME> localhost:<MCP_PORT>
-6. In the sandbox, create a Python environment and install dependencies:
+7. In the sandbox, create a Python environment and install dependencies:
    python -m venv .venv
    source .venv/bin/activate
    pip install -r clients/requirements.txt
-7. Test the clients:
+   If python is unavailable, use python3 for these commands.
+8. Test the clients after installing clients/requirements.txt:
    python clients/mcp_repl.py --help
    python clients/mcp_call.py --help
    python clients/mcp_batch.py --help
-8. Test the MCP connection:
+9. Test the MCP connection:
    python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse detect_matlab_toolboxes
-9. Test MATLAB code execution:
-   python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args "{\"project_path\":\"<YOUR_SIMULINK_PROJECT_DIR>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
+10. Test MATLAB code execution. In JSON arguments, use C:/Users/... paths or escape backslashes as C:\\Users\\...:
+    python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args "{\"project_path\":\"<YOUR_SIMULINK_PROJECT_DIR>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
+
+Configuration failure branches:
+- If ConfigureMatlabMcp.bat cannot find MATLAB, ask the user to install MATLAB or rerun with -MatlabExe "C:\path\to\matlab.exe".
+- If Node.js or npm is missing, ask the user to install Node.js LTS and rerun configuration.
+- If MATLAB MCP Core Server download fails, ask the user to download the official matlab/matlab-mcp-core-server Windows release manually, then rerun with -McpServer "C:\path\to\matlab-mcp-core-server.exe".
+- If Simulink Agentic Toolkit/tools.json installation fails, ask the user to install the official matlab/simulink-agentic-toolkit manually, then rerun with -McpTools "C:\path\to\tools.json".
+- If node supergateway_fixed/dist/index.js --help is needed for debugging, ensure supergateway_fixed dependencies are installed first; StartMcpGatewayLoop.bat installs them automatically.
 
 Operational rules:
 - Prefer clients/mcp_repl.py for interactive work because it keeps one long-lived SSE session.
 - If a second connection hangs or does not return ready output, use R/restart in the main Windows script window.
-- Windows MATLAB project paths must be Windows paths such as C:\Users\<User>\<Project>, not /c/Users/... paths.
+- Windows MATLAB project paths in JSON must be paths such as C:/Users/<User>/<Project> or escaped paths such as C:\\Users\\<User>\\<Project>, not /c/Users/... paths.
 - Do not commit scripts/config.bat, MathWorks binaries, Agentic Toolkit binaries, private tools.json files, node_modules, __pycache__, slprj, .mat, or .slxc files.
 ```

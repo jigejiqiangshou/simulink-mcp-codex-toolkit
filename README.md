@@ -14,7 +14,7 @@ and operate MATLAB/Simulink MCP access.
 - `prompts/agent_setup_prompt.md`: setup prompt for an agent.
 - `prompts/agent_operation_prompt.md`: operation prompt for Simulink MCP work.
 - `skill/simulink_mcp_operation_skill.md`: detailed MCP operating procedure.
-- `scripts/`: Windows host scripts for MATLAB session sharing and SSE gateway startup.
+- `scripts/`: Windows host scripts for automatic configuration, MATLAB session sharing, and SSE gateway startup.
 - `clients/`: Python MCP clients for sandbox-side calls.
 - `supergateway_fixed/`: local `supergateway` 3.4.3 fork with stdio-to-SSE session cleanup fixes.
 - `examples/batch.example.json`: lightweight batch-call example.
@@ -60,16 +60,19 @@ gateway, and exposes an SSE endpoint on `0.0.0.0:<MCP_PORT>`.
 
 ## Configuration
 
-Copy the example config and fill local paths:
+Run the Windows configuration helper first:
 
 ```text
-scripts/config.bat.example -> scripts/config.bat
+scripts\ConfigureMatlabMcp.bat
 ```
 
-`scripts/config.bat` is intentionally ignored by Git because it contains
-machine-specific paths.
+The helper detects installed MATLAB versions, checks Node.js/npm, installs or
+verifies the MathWorks MATLAB MCP Core Server, verifies the Simulink Agentic
+Toolkit `tools.json`, and writes `scripts/config.bat`. If `config.bat` already
+exists, the helper creates a timestamped backup before replacing it.
 
-Example fields:
+`scripts/config.bat` is intentionally ignored by Git because it contains
+machine-specific paths. The generated fields are:
 
 ```bat
 set "MATLAB_EXE=C:\Program Files\MATLAB\<MATLAB_RELEASE>\bin\matlab.exe"
@@ -77,6 +80,21 @@ set "MCP_SERVER=%USERPROFILE%\.matlab\agentic-toolkits\bin\matlab-mcp-core-serve
 set "MCP_TOOLS=%USERPROFILE%\.matlab\agentic-toolkits\simulink\tools\tools.json"
 set "MCP_PORT=8000"
 ```
+
+The manual fallback is still available: copy `scripts/config.bat.example` to
+`scripts/config.bat` and edit the same fields. Do not continue without a real
+Simulink Agentic Toolkit `tools.json`; Simulink MCP tools such as
+`model_read`, `model_edit`, `model_query_params`, and `model_resolve_params`
+depend on it.
+
+After configuration succeeds, start the Windows host:
+
+```text
+scripts\StartMatlabMcp.bat
+```
+
+The gateway window should report that it is listening on port `8000` and show
+the SSE and message endpoints, typically `/sse` and `/message`.
 
 ## Python Clients
 
@@ -102,8 +120,17 @@ and reduces reconnect failures.
 
 ## Recovery Notes
 
+- If `python` is not available in the sandbox, use `python3` for the client
+  setup and commands.
+- The client `--help` commands require `pip install -r clients/requirements.txt`
+  first.
+- `node supergateway_fixed/dist/index.js --help` requires
+  `supergateway_fixed` dependencies. The gateway script installs them
+  automatically when needed.
 - If the client reconnects but never receives a ready message, use `R` or
   `restart` in the main `StartMatlabMcp.bat` window.
+- If `StartMatlabMcp.bat` cannot add the temporary firewall rule, run it as
+  Administrator.
 - If the sandbox cannot reach the host port, allow local port access when the
   sandbox platform supports it:
 
@@ -111,8 +138,10 @@ and reduces reconnect failures.
   sbx policy allow network <SANDBOX_NAME> localhost:<MCP_PORT>
   ```
 
-- MATLAB project paths passed to MCP tools must be Windows paths, not
-  `/c/Users/...` sandbox paths.
+- MATLAB project paths passed to MCP tools must be JSON-safe Windows paths:
+  use `C:/Users/<User>/<Project>` or escaped backslashes such as
+  `C:\\Users\\<User>\\<Project>`. Do not pass `/c/Users/...` sandbox paths to
+  Windows MATLAB.
 
 ## Third-Party And MathWorks Notes
 
