@@ -4,6 +4,9 @@ param(
     [string]$McpServer,
     [string]$McpTools,
     [int]$McpPort = 8000,
+    [switch]$InstallNode,
+    [ValidateSet('Prompt', 'Official', 'Aliyun')]
+    [string]$NodeSource = 'Prompt',
     [switch]$WhatIf
 )
 
@@ -15,6 +18,7 @@ $ConfigPath = Join-Path $ScriptDir 'config.bat'
 $ToolkitRoot = Join-Path $env:USERPROFILE '.matlab\agentic-toolkits'
 $DefaultMcpServer = Join-Path $ToolkitRoot 'bin\matlab-mcp-core-server.exe'
 $DefaultMcpTools = Join-Path $ToolkitRoot 'simulink\tools\tools.json'
+$AliyunNodeVersion = 'v24.11.1'
 
 function Write-Step {
     param([string]$Message)
@@ -30,6 +34,12 @@ function Fail {
 function Test-CommandExists {
     param([string]$Name)
     return $null -ne (Get-Command $Name -ErrorAction SilentlyContinue)
+}
+
+function Update-ProcessPath {
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = @($machinePath, $userPath) -join ';'
 }
 
 function Get-MatlabReleaseSortKey {
@@ -109,22 +119,148 @@ function Select-MatlabExe {
     }
 }
 
-function Test-Node {
-    Write-Step 'Checking Node.js and npm'
-    if (-not (Test-CommandExists 'node')) {
-        if ($WhatIf) {
-            Write-Host 'Would require Node.js on PATH.'
-            return
+function Get-NodeInstallSource {
+    if ($NodeSource -ne 'Prompt') {
+        return $NodeSource
+    }
+    if ($InstallNode) {
+        return 'Aliyun'
+    }
+
+    while ($true) {
+        $answer = Read-Host 'Choose Node.js 24 download source [A=Aliyun mirror, O=Official nodejs.org, default A]'
+        if ([string]::IsNullOrWhiteSpace($answer) -or $answer -match '^(a|aliyun)$') {
+            return 'Aliyun'
         }
-        Fail 'Node.js was not found on PATH. Install Node.js LTS, then rerun this configuration script.'
+        if ($answer -match '^(o|official)$') {
+            return 'Official'
+        }
+        Write-Host 'Invalid selection. Enter A or O.'
+    }
+}
+
+function Test-DownloadedNodeMsi {
+    param(
+        [string]$MsiPath,
+        [string]$ShasumsUri,
+        [string]$MsiName
+    )
+
+    $shasums = $null
+    try {
+        $shasums = Invoke-WebRequest -Uri $ShasumsUri -UseBasicParsing
+    } catch {
+        Write-Host "WARN: Node.js MSI checksum verification was not completed: $($_.Exception.Message)"
+        return
+    }
+
+    $line = @($shasums.Content -split "`n" | Where-Object { $_ -match [regex]::Escape($MsiName) } | Select-Object -First 1)
+    if (-not $line) {
+        Write-Host "WARN: Could not find $MsiName in SHASUMS256.txt. Continuing without checksum verification."
+        return
+    }
+    $expected = ($line.Trim() -split '\s+')[0]
+    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $MsiPath).Hash.ToLowerInvariant()
+    if ($actual -ne $expected.ToLowerInvariant()) {
+        Fail "Downloaded Node.js MSI checksum mismatch. Expected $expected but got $actual."
+    }
+    Write-Host 'Node.js MSI checksum verified.'
+}
+
+function Get-NodeDownloadInfo {
+    param([string]$Source)
+
+    if ($Source -eq 'Aliyun') {
+        $version = $AliyunNodeVersion
+        $baseUri = "https://mirrors.aliyun.com/nodejs-release/$version"
+        $msiName = "node-$version-x64.msi"
+        return [pscustomobject]@{
+            Source = 'Aliyun'
+            Version = $version
+            MsiName = $msiName
+            MsiUri = "$baseUri/$msiName"
+            ShasumsUri = "$baseUri/SHASUMS256.txt"
+        }
+    }
+
+    $indexUri = 'https://nodejs.org/dist/index.json'
+    Write-Host "Downloading Node.js release index from $indexUri"
+    $releases = Invoke-RestMethod -Uri $indexUri
+    $release = @($releases | Where-Object {
+        $_.version -match '^v24\.' -and $_.files -contains 'win-x64-msi'
+    } | Sort-Object { [version]($_.version.TrimStart('v')) } -Descending | Select-Object -First 1)
+    if (-not $release) {
+        Fail 'No official Node.js 24 win-x64 MSI release was found. Install Node.js 24 manually from https://nodejs.org/ and rerun this script.'
+    }
+    $msiName = "node-$($release.version)-x64.msi"
+    $baseUri = "https://nodejs.org/dist/$($release.version)"
+    return [pscustomobject]@{
+        Source = 'Official'
+        Version = $release.version
+        MsiName = $msiName
+        MsiUri = "$baseUri/$msiName"
+        ShasumsUri = "$baseUri/SHASUMS256.txt"
+    }
+}
+
+function Install-NodeJs24 {
+    Write-Step 'Installing Node.js 24'
+    if ($WhatIf) {
+        Write-Host "Would ask for a Node.js download source, or use -NodeSource. Aliyun installs fixed stable $AliyunNodeVersion; Official installs latest v24.x."
+        return
+    }
+
+    $source = Get-NodeInstallSource
+    $download = Get-NodeDownloadInfo -Source $source
+    $msiPath = Join-Path $env:TEMP $download.MsiName
+    Write-Host "Selected Node.js source: $($download.Source)"
+    Write-Host "Selected Node.js version: $($download.Version)"
+    Write-Host "Downloading $($download.MsiUri)"
+    Invoke-WebRequest -Uri $download.MsiUri -OutFile $msiPath
+    Test-DownloadedNodeMsi -MsiPath $msiPath -ShasumsUri $download.ShasumsUri -MsiName $download.MsiName
+
+    Write-Host 'Running Node.js MSI installer silently. Administrator approval may be required.'
+    $process = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', $msiPath, '/quiet', '/norestart') -Wait -PassThru
+    Remove-Item -LiteralPath $msiPath -Force -ErrorAction SilentlyContinue
+    if ($process.ExitCode -ne 0) {
+        Fail "Node.js MSI installer failed with exit code $($process.ExitCode). Install Node.js 24 manually from https://nodejs.org/ and rerun this script."
+    }
+    Update-ProcessPath
+}
+
+function Ensure-Node {
+    $missing = @()
+    if (-not (Test-CommandExists 'node')) {
+        $missing += 'node'
     }
     if (-not (Test-CommandExists 'npm')) {
+        $missing += 'npm'
+    }
+
+    if ($missing.Count -gt 0) {
         if ($WhatIf) {
-            Write-Host 'Would require npm on PATH.'
+            Write-Host "Would require/install Node.js 24 because these commands are missing: $($missing -join ', ')"
             return
         }
-        Fail 'npm was not found on PATH. Install Node.js LTS with npm, then rerun this configuration script.'
+        if (-not $InstallNode) {
+            $answer = Read-Host "Missing $($missing -join ', '). Download and silently install Node.js 24 now? [Y/n]"
+            if (-not ([string]::IsNullOrWhiteSpace($answer) -or $answer -match '^(y|yes)$')) {
+                Fail 'Node.js/npm is required because supergateway_fixed uses npm dependencies. Install Node.js 24 manually from https://nodejs.org/ or rerun with -InstallNode.'
+            }
+        }
+        Install-NodeJs24
+        $missingAfterInstall = @()
+        if (-not (Test-CommandExists 'node')) {
+            $missingAfterInstall += 'node'
+        }
+        if (-not (Test-CommandExists 'npm')) {
+            $missingAfterInstall += 'npm'
+        }
+        if ($missingAfterInstall.Count -gt 0) {
+            Fail "Node.js installation completed, but these commands are still missing from PATH: $($missingAfterInstall -join ', '). Open a new terminal or install Node.js 24 manually, then rerun this script."
+        }
     }
+
     $nodeVersion = (& node --version) 2>$null
     $npmVersion = (& npm --version) 2>$null
     Write-Host "Node: $nodeVersion"
@@ -240,8 +376,29 @@ function Install-SimulinkToolkit {
     )
 
     if ($WhatIf) {
-        Write-Host "Would download agenticToolkitInstaller.mltbx, install it in MATLAB, and run setupAgenticToolkit(""install"") to create: $ToolsPath"
+        Write-Host "Would run setupAgenticToolkit(""install"") if available; otherwise download agenticToolkitInstaller.mltbx and try MATLAB batch installation."
         return
+    }
+
+    $setupCode = @"
+try
+    if exist('setupAgenticToolkit', 'file') ~= 2
+        exit(2);
+    end
+    setupAgenticToolkit("install");
+catch ME
+    disp(getReport(ME, 'extended', 'hyperlinks', 'off'));
+    exit(1);
+end
+exit(0);
+"@
+    Write-Host 'Checking whether setupAgenticToolkit is already installed.'
+    & $MatlabPath -batch $setupCode
+    if ($LASTEXITCODE -eq 0) {
+        return
+    }
+    if ($LASTEXITCODE -eq 1) {
+        Fail "setupAgenticToolkit exists but failed while installing toolkit files. Run setupAgenticToolkit(""install"") in the MATLAB Command Window to see the full MATLAB error, then rerun this script."
     }
 
     $releaseUri = 'https://api.github.com/repos/matlab/simulink-agentic-toolkit/releases/latest'
@@ -254,7 +411,9 @@ function Install-SimulinkToolkit {
         Fail "No agenticToolkitInstaller.mltbx asset was found in the latest Simulink Agentic Toolkit release. Download it manually from https://github.com/matlab/simulink-agentic-toolkit/releases/latest, install it in MATLAB, run setupAgenticToolkit(""install""), or rerun with -McpTools."
     }
 
-    $toolboxPath = Join-Path $env:TEMP $asset.name
+    $fallbackDir = Join-Path $ToolkitRoot 'installers'
+    New-Item -ItemType Directory -Path $fallbackDir -Force | Out-Null
+    $toolboxPath = Join-Path $fallbackDir $asset.name
     Write-Host "Downloading $($asset.name)"
     Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $toolboxPath -Headers @{ 'User-Agent' = 'simulink-mcp-toolkit-config' }
 
@@ -270,13 +429,9 @@ end
 exit(0);
 "@
     Write-Host 'Running MATLAB setupAgenticToolkit. This can take several minutes.'
-    try {
-        & $MatlabPath -batch $installCode
-        if ($LASTEXITCODE -ne 0) {
-            Fail "MATLAB setupAgenticToolkit failed. Install manually from https://github.com/matlab/simulink-agentic-toolkit, or rerun with -McpTools 'C:\path\to\tools.json'."
-        }
-    } finally {
-        Remove-Item -LiteralPath $toolboxPath -Force -ErrorAction SilentlyContinue
+    & $MatlabPath -batch $installCode
+    if ($LASTEXITCODE -ne 0) {
+        Fail "MATLAB setupAgenticToolkit failed. The installer was kept at: $toolboxPath. Manual fallback: double-click that .mltbx or download it from https://github.com/matlab/simulink-agentic-toolkit/releases/latest, then run setupAgenticToolkit(""install"") in the MATLAB Command Window. After tools.json is created, rerun this script."
     }
 }
 
@@ -346,7 +501,8 @@ try {
     Write-Host "Script directory: $ScriptDir"
 
     $resolvedMatlab = Select-MatlabExe -Provided $MatlabExe
-    Test-Node
+    Write-Step 'Checking Node.js and npm'
+    Ensure-Node
     $resolvedServer = Resolve-McpCoreServer -Provided $McpServer
     $resolvedTools = Resolve-SimulinkTools -Provided $McpTools -MatlabPath $resolvedMatlab
     Write-Config -MatlabPath $resolvedMatlab -ServerPath $resolvedServer -ToolsPath $resolvedTools -Port $McpPort

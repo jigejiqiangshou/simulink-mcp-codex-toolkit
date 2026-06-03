@@ -88,8 +88,13 @@ scripts\ConfigureMatlabMcp.bat
 
 The helper detects installed MATLAB versions, checks Node.js/npm, installs or
 verifies the MathWorks MATLAB MCP Core Server, verifies the Simulink Agentic
-Toolkit `tools.json`, and writes `scripts/config.bat`. If `config.bat` already
-exists, the helper creates a timestamped backup before replacing it.
+Toolkit `tools.json`, and writes `scripts/config.bat`. If Node.js/npm is
+missing, it can download a Windows x64 MSI and run it with
+`msiexec /quiet /norestart`; administrator approval may still be required. The
+Node.js source is selectable: `-NodeSource Aliyun` installs the fixed stable
+`v24.11.1` from the Aliyun mirror, while `-NodeSource Official` installs the
+latest v24.x from `nodejs.org`. If `config.bat` already exists, the helper
+creates a timestamped backup before replacing it.
 
 `scripts/config.bat` is intentionally ignored by Git because it contains
 machine-specific paths. The generated fields are:
@@ -106,6 +111,19 @@ The manual fallback is still available: copy `scripts/config.bat.example` to
 Simulink Agentic Toolkit `tools.json`; Simulink MCP tools such as
 `model_read`, `model_edit`, `model_query_params`, and `model_resolve_params`
 depend on it.
+
+The script attempts to install `agenticToolkitInstaller.mltbx` through MATLAB
+batch mode, but this is not fully reliable on every Windows/MATLAB setup. If
+that step fails, the downloaded `.mltbx` is kept under
+`%USERPROFILE%\.matlab\agentic-toolkits\installers\`. Double-click it, then run
+this in the MATLAB Command Window:
+
+```matlab
+setupAgenticToolkit("install")
+```
+
+After `tools.json` is created, rerun `scripts\ConfigureMatlabMcp.bat` to write
+the final `config.bat`.
 
 After configuration succeeds, start the Windows host:
 
@@ -144,6 +162,10 @@ and reduces reconnect failures.
   setup and commands.
 - The client `--help` commands require `pip install -r clients/requirements.txt`
   first.
+- If Node.js/npm is missing during Windows configuration, allow the helper to
+  install Node.js 24 or rerun it with `-InstallNode`. Use
+  `-NodeSource Aliyun` for the Aliyun mirror or `-NodeSource Official` for
+  `nodejs.org`. Silent MSI installation may still require administrator rights.
 - `node supergateway_fixed/dist/index.js --help` requires
   `supergateway_fixed` dependencies. The gateway script installs them
   automatically when needed.

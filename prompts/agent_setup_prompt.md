@@ -52,9 +52,9 @@ Do the setup in two Windows-host phases:
 
 Configuration failure branches:
 - If ConfigureMatlabMcp.bat cannot find MATLAB, ask the user to install MATLAB or rerun with -MatlabExe "C:\path\to\matlab.exe".
-- If Node.js or npm is missing, ask the user to install Node.js LTS and rerun configuration.
+- If Node.js or npm is missing, ConfigureMatlabMcp.bat can ask to download and silently install Node.js 24. In mainland China, prefer -NodeSource Aliyun, which installs fixed stable v24.11.1 from the Aliyun mirror; otherwise use -NodeSource Official for nodejs.org. If installation fails or admin rights are unavailable, ask the user to install Node.js 24 manually and rerun configuration.
 - If MATLAB MCP Core Server download fails, ask the user to download the official matlab/matlab-mcp-core-server Windows release manually, then rerun with -McpServer "C:\path\to\matlab-mcp-core-server.exe".
-- If Simulink Agentic Toolkit/tools.json installation fails, ask the user to install the official matlab/simulink-agentic-toolkit manually, then rerun with -McpTools "C:\path\to\tools.json".
+- If Simulink Agentic Toolkit/tools.json installation fails, ask the user to double-click the downloaded agenticToolkitInstaller.mltbx or download it from the official matlab/simulink-agentic-toolkit release, then run setupAgenticToolkit("install") in the MATLAB Command Window. After tools.json is created, rerun ConfigureMatlabMcp.bat.
 - If node supergateway_fixed/dist/index.js --help is needed for debugging, ensure supergateway_fixed dependencies are installed first; StartMcpGatewayLoop.bat installs them automatically.
 
 Operational rules:
