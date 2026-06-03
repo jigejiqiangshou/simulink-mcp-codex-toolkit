@@ -131,13 +131,16 @@ setupAgenticToolkit("install")
 After `tools.json` is created, rerun `scripts\ConfigureMatlabMcp.bat` to write
 the final `config.bat`.
 
-After configuration succeeds, start the Windows host:
+After configuration succeeds, start the Windows host by running
+`scripts\StartMatlabMcp.bat` **as Administrator**. Administrator privileges are
+needed because the startup script adds a temporary Windows firewall rule for
+the MCP port.
 
 ```text
 scripts\StartMatlabMcp.bat
 ```
 
-From Windows PowerShell, run:
+From an elevated Windows PowerShell window, run:
 
 ```powershell
 .\scripts\StartMatlabMcp.bat
