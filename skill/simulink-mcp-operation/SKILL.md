@@ -14,6 +14,10 @@ work. It covers how to inspect, edit, simulate, tune, and validate Simulink or
 Simscape models without loading every schema and troubleshooting detail up
 front.
 
+For MCP setup, Windows host startup, SSE gateway diagnostics, sandbox Python
+client preparation, proxy issues, or network-policy failures, use
+`matlab-mcp-connection` first.
+
 ## Scope
 
 Use this skill for:
@@ -24,13 +28,13 @@ Use this skill for:
   `model_resolve_params`.
 - Running MATLAB code for model lifecycle, simulation, postprocessing, and
   artifact export through `evaluate_matlab_code`.
-- Diagnosing MCP operation failures after the MCP client is expected to be
+- Diagnosing model-operation failures after the MCP client is expected to be
   connected.
 
 Do not use this skill as a setup guide for MCP server registration, client
-implementation, editor manifests, environment variables, or operating-system
-bootstrap scripts. For transport and gateway failures, use this skill only to
-triage and recover enough to continue model operation.
+implementation, gateway startup, sandbox environment variables, network policy,
+or operating-system bootstrap scripts. Use `matlab-mcp-connection` for those
+connection-layer tasks.
 
 ## MCP Operating Rules
 
@@ -81,7 +85,9 @@ If `project_path` is passed to `evaluate_matlab_code`, verify MATLAB `pwd`.
 Windows MATLAB needs a Windows absolute path such as
 `C:/Users/<User>/<Project>` or escaped backslashes, not a WSL-style path.
 
-For transport, attach, path, schema, solver, or logging errors, read
+For transport, gateway, proxy, sandbox network, or attach errors, switch to
+`matlab-mcp-connection`. For schema, solver, Simscape, parameter, or logging
+errors during model work, read
 [references/troubleshooting.md](references/troubleshooting.md).
 
 ### 2. Read and Plan
@@ -198,9 +204,9 @@ For the detailed checklist and self-check order, read
 - Load [references/simscape-connections.md](references/simscape-connections.md)
   when editing physical networks, converters, conserving ports, Reference
   blocks, or Solver Configuration blocks.
-- Load [references/troubleshooting.md](references/troubleshooting.md) when an
-  MCP call, schema, path, parameter, solver, simulation, or logging issue
-  appears.
+- Load [references/troubleshooting.md](references/troubleshooting.md) when a
+  schema, path, parameter, solver, simulation, or logging issue appears after
+  the MCP connection is already healthy.
 - Load [references/tuning-and-simulation.md](references/tuning-and-simulation.md)
   when tuning controllers, comparing waveforms, switching between fast and
   formal simulation settings, or cleaning tuning artifacts.
