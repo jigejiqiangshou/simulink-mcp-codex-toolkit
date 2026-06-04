@@ -17,8 +17,6 @@ to set up, connect, verify, and operate MATLAB/Simulink MCP access.
   connection verification, and MCP/SSE troubleshooting.
 - `skill/simulink-mcp-operation/`: standard Codex skill for already-connected
   Simulink MCP model work.
-- `skill/simulink_mcp_operation_skill.md`: legacy pointer to the operation
-  skill.
 - `scripts/`: Windows host scripts for automatic configuration, MATLAB session sharing, and SSE gateway startup.
 - `clients/`: Python MCP clients for sandbox-side calls.
 - `supergateway_fixed/`: local `supergateway` 3.4.3 fork with stdio-to-SSE session cleanup fixes.
