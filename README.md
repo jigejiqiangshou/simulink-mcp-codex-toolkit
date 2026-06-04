@@ -4,16 +4,21 @@ Agent-first toolkit for connecting Codex or another sandboxed agent to
 MATLAB/Simulink through MCP.
 
 This repository provides Windows startup scripts, Python SSE clients, a patched
-`supergateway` bridge, reusable agent prompts, and a Simulink MCP operation
-skill. The first release target is not a polished manual installer. It is a
-complete enough prompt-and-tool package for an agent to set up, connect, verify,
-and operate MATLAB/Simulink MCP access.
+`supergateway` bridge, reusable agent prompts, a MATLAB MCP connection skill,
+and a Simulink MCP operation skill. The first release target is not a polished
+manual installer. It is a complete enough prompt-and-tool package for an agent
+to set up, connect, verify, and operate MATLAB/Simulink MCP access.
 
 ## What Is Included
 
 - `prompts/agent_setup_prompt.md`: setup prompt for an agent.
 - `prompts/agent_operation_prompt.md`: operation prompt for Simulink MCP work.
-- `skill/simulink_mcp_operation_skill.md`: detailed MCP operating procedure.
+- `skill/matlab-mcp-connection/`: standard Codex skill for setup,
+  connection verification, and MCP/SSE troubleshooting.
+- `skill/simulink-mcp-operation/`: standard Codex skill for already-connected
+  Simulink MCP model work.
+- `skill/simulink_mcp_operation_skill.md`: legacy pointer to the operation
+  skill.
 - `scripts/`: Windows host scripts for automatic configuration, MATLAB session sharing, and SSE gateway startup.
 - `clients/`: Python MCP clients for sandbox-side calls.
 - `supergateway_fixed/`: local `supergateway` 3.4.3 fork with stdio-to-SSE session cleanup fixes.
@@ -44,9 +49,10 @@ MathWorks setup and reuse only the Simulink operation skill when needed.
 Give the agent this repository and start with:
 
 ```text
-Read prompts/agent_setup_prompt.md and follow it. Fill placeholders from the
-actual Windows host and sandbox environment. After setup succeeds, read
-prompts/agent_operation_prompt.md before editing any Simulink model.
+Read prompts/agent_setup_prompt.md and skill/matlab-mcp-connection/SKILL.md,
+then follow them. Fill placeholders from the actual Windows host and sandbox
+environment. After setup succeeds, read prompts/agent_operation_prompt.md and
+skill/simulink-mcp-operation/SKILL.md before editing any Simulink model.
 ```
 
 The prompts use these placeholders:
