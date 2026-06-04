@@ -18,7 +18,9 @@ Read these files first:
 - scripts/StartMatlabMcp.bat
 - scripts/StartMcpGatewayLoop.bat
 - clients/mcp_repl.py
-- skill/simulink_mcp_operation_skill.md
+- skill/matlab-mcp-connection/SKILL.md
+- skill/matlab-mcp-connection/references/setup-and-verification.md
+- skill/matlab-mcp-connection/references/troubleshooting.md
 
 Fill these placeholders from the actual machine:
 - <MATLAB_EXE>: full Windows path to matlab.exe.
@@ -75,5 +77,6 @@ Operational rules:
 - Prefer clients/mcp_repl.py for interactive work because it keeps one long-lived SSE session.
 - If a second connection hangs or does not return ready output, use R/restart in the main Windows script window.
 - Windows MATLAB project paths in JSON must be paths such as C:/Users/<User>/<Project> or escaped paths such as C:\\Users\\<User>\\<Project>, not /c/Users/... paths.
+- After the MCP connection is healthy, switch to skill/simulink-mcp-operation/SKILL.md for Simulink model work.
 - Do not commit scripts/config.bat, MathWorks binaries, Agentic Toolkit binaries, private tools.json files, node_modules, __pycache__, slprj, .mat, or .slxc files.
 ```
