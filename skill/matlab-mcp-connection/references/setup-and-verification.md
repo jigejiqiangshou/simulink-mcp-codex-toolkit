@@ -79,6 +79,7 @@ Python.
 Verify client entrypoints:
 
 ```bash
+/tmp/simulink-mcp-venv/bin/python clients/mcp_doctor.py --help
 /tmp/simulink-mcp-venv/bin/python clients/mcp_call.py --help
 /tmp/simulink-mcp-venv/bin/python clients/mcp_repl.py --help
 /tmp/simulink-mcp-venv/bin/python clients/mcp_batch.py --help
@@ -86,7 +87,23 @@ Verify client entrypoints:
 
 ## 4. Network and SSE Checks
 
-Check raw reachability before blaming MCP:
+Run the doctor first for a layered sandbox-to-host diagnosis:
+
+```bash
+/tmp/simulink-mcp-venv/bin/python clients/mcp_doctor.py \
+  --url http://host.docker.internal:8000/sse
+```
+
+If a real Windows project path is known, include it to verify
+`evaluate_matlab_code`:
+
+```bash
+/tmp/simulink-mcp-venv/bin/python clients/mcp_doctor.py \
+  --url http://host.docker.internal:8000/sse \
+  --project-path C:/Users/<User>/<Project>
+```
+
+For manual fallback checks, test raw reachability before blaming MCP:
 
 ```bash
 timeout 5 bash -lc '</dev/tcp/host.docker.internal/8000' && echo tcp-open || echo tcp-closed

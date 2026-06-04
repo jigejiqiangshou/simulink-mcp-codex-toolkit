@@ -186,6 +186,22 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 All clients accept `--url`; the default is
 `http://host.docker.internal:8000/sse`.
 
+Run the doctor first when validating a new sandbox-to-Windows connection:
+
+```bash
+python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
+```
+
+If `python` is not available, use `python3`. The doctor checks Python
+dependencies, proxy environment, MCP initialization, available tools, and
+`detect_matlab_toolboxes`. If the MCP handshake fails, it falls back to a raw
+SSE reachability check. To also verify MATLAB code execution with a project
+working directory, pass a real Windows path:
+
+```bash
+python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
+```
+
 In a Bash-like shell:
 
 ```bash
@@ -204,6 +220,10 @@ python .\clients\mcp_batch.py --url http://host.docker.internal:8000/sse .\examp
 
 Prefer `mcp_repl.py` for real agent work. It keeps one long-lived SSE session
 and reduces reconnect failures.
+
+`examples/batch.example.json` contains the placeholder
+`<YOUR_SIMULINK_PROJECT_DIR>`. Replace it with a JSON-safe Windows path such as
+`C:/Users/<User>/<Project>` before using the example as a full readiness test.
 
 ## Recovery Notes
 
