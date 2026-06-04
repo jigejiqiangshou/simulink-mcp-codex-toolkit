@@ -1,0 +1,4 @@
+interface:
+  display_name: "MATLAB MCP Connection"
+  short_description: "Connect Codex to MATLAB MCP over SSE"
+  default_prompt: "Use $matlab-mcp-connection to set up and verify a sandbox Codex connection to the Windows MATLAB MCP SSE gateway."
