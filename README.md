@@ -62,6 +62,103 @@ The prompts use these placeholders:
 - `<SANDBOX_NAME>`: sandbox name for network policy commands, when applicable.
 - `<YOUR_SIMULINK_PROJECT_DIR>`: Windows path to the Simulink project.
 
+## Quick MCP Connection Flow
+
+Use this flow when the goal is only to connect an agent to the MATLAB/Simulink
+MCP server and verify that the session is usable.
+
+1. Configure the Windows host:
+
+   ```powershell
+   .\scripts\ConfigureMatlabMcp.bat
+   ```
+
+   Confirm the generated summary shows real existing paths for `MATLAB_EXE`,
+   `MCP_SERVER`, and `MCP_TOOLS`. Do not continue if `MCP_TOOLS` is missing or
+   does not point to the Simulink Agentic Toolkit `tools.json`.
+
+2. Start the Windows host MCP session:
+
+   ```powershell
+   .\scripts\StartMatlabMcp.bat
+   ```
+
+   If the firewall rule cannot be added, rerun the command from an elevated
+   PowerShell window. The gateway window should show:
+
+   ```text
+   Listening on port 8000
+   SSE endpoint: http://localhost:8000/sse
+   POST messages: http://localhost:8000/message
+   ```
+
+3. If the sandbox requires explicit network permission, allow the gateway port:
+
+   ```bash
+   sbx policy allow network <SANDBOX_NAME> localhost:<MCP_PORT>
+   ```
+
+   For the default configuration:
+
+   ```bash
+   sbx policy allow network my-sandbox localhost:8000
+   ```
+
+4. Prepare the sandbox Python client environment:
+
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r clients/requirements.txt
+   ```
+
+   If `python` is unavailable, use `python3`. In Windows PowerShell:
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r .\clients\requirements.txt
+   ```
+
+5. Run the layered connection check:
+
+   ```bash
+   python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
+   ```
+
+   With a real Windows project path, also verify MATLAB execution:
+
+   ```bash
+   python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
+   ```
+
+6. Run a direct MCP handshake:
+
+   ```bash
+   python clients/mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
+   ```
+
+7. Verify MATLAB code execution with a Windows path, not a sandbox path:
+
+   ```bash
+   python clients/mcp_call.py \
+     --url http://host.docker.internal:8000/sse \
+     evaluate_matlab_code \
+     --args "{\"project_path\":\"C:/Users/<User>/<Project>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
+   ```
+
+8. For sustained agent work, use one long-lived session:
+
+   ```bash
+   python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
+   ```
+
+The connection is healthy when `/sse` emits an endpoint event,
+`detect_matlab_toolboxes` returns MATLAB/toolbox information, and a small
+`evaluate_matlab_code` call prints the MATLAB release and current directory.
+After that, read `prompts/agent_operation_prompt.md` and
+`skill/simulink-mcp-operation/SKILL.md` before editing Simulink models.
+
 ## Architecture
 
 ```text
