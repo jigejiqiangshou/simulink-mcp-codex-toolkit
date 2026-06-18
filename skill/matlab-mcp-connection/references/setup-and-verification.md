@@ -59,38 +59,54 @@ Q or quit     - clean up gateway, firewall rule, MATLAB, and exit
 
 ## 3. Sandbox Python Environment
 
-Prefer an isolated environment. In a normal Python install:
+Prefer the repo-managed `uv` environment. From the repository root:
+
+```bash
+uv sync
+```
+
+Run client entrypoints through `uv` without manually activating a virtual
+environment:
+
+```bash
+uv run python clients/mcp_doctor.py --help
+uv run python clients/mcp_call.py --help
+uv run python clients/mcp_repl.py --help
+uv run python clients/mcp_batch.py --help
+```
+
+If `uv sync` cannot create `.venv` in the current mounted workspace, create an
+external environment and sync into it instead:
+
+```bash
+uv venv /tmp/simulink-mcp-toolkit-venv --python /usr/bin/python3
+source /tmp/simulink-mcp-toolkit-venv/bin/activate
+uv sync --active
+```
+
+A simpler alternative is:
+
+```bash
+export UV_PROJECT_ENVIRONMENT=/tmp/simulink-mcp-toolkit-uv
+uv sync
+```
+
+If `uv` is unavailable, fall back to an isolated environment:
 
 ```bash
 python3 -m venv /tmp/simulink-mcp-venv
 /tmp/simulink-mcp-venv/bin/python -m pip install -r clients/requirements.txt
 ```
 
-If `venv` fails because `ensurepip` is unavailable, but `uv` exists:
-
-```bash
-uv venv /tmp/simulink-mcp-venv --python /usr/bin/python3
-uv pip install --python /tmp/simulink-mcp-venv/bin/python -r clients/requirements.txt
-```
-
 Do not install `mcp`, `httpx`, or `anyio` into a PEP 668 protected system
 Python.
-
-Verify client entrypoints:
-
-```bash
-/tmp/simulink-mcp-venv/bin/python clients/mcp_doctor.py --help
-/tmp/simulink-mcp-venv/bin/python clients/mcp_call.py --help
-/tmp/simulink-mcp-venv/bin/python clients/mcp_repl.py --help
-/tmp/simulink-mcp-venv/bin/python clients/mcp_batch.py --help
-```
 
 ## 4. Network and SSE Checks
 
 Run the doctor first for a layered sandbox-to-host diagnosis:
 
 ```bash
-/tmp/simulink-mcp-venv/bin/python clients/mcp_doctor.py \
+uv run python clients/mcp_doctor.py \
   --url http://host.docker.internal:8000/sse
 ```
 
@@ -98,7 +114,7 @@ If a real Windows project path is known, include it to verify
 `evaluate_matlab_code`:
 
 ```bash
-/tmp/simulink-mcp-venv/bin/python clients/mcp_doctor.py \
+uv run python clients/mcp_doctor.py \
   --url http://host.docker.internal:8000/sse \
   --project-path C:/Users/<User>/<Project>
 ```
@@ -145,7 +161,7 @@ sbx policy allow network <SANDBOX_NAME> localhost:8000
 Run the toolbox handshake:
 
 ```bash
-/tmp/simulink-mcp-venv/bin/python clients/mcp_call.py \
+uv run python clients/mcp_call.py \
   --url http://host.docker.internal:8000/sse \
   detect_matlab_toolboxes
 ```
@@ -154,10 +170,10 @@ Then verify MATLAB code execution and the working directory. Always pass a
 Windows path to MATLAB:
 
 ```bash
-/tmp/simulink-mcp-venv/bin/python clients/mcp_call.py \
+uv run python clients/mcp_call.py \
   --url http://host.docker.internal:8000/sse \
   evaluate_matlab_code \
-  --args "{\"project_path\":\"C:/Users/<User>/<Project>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\\\n', v.Release, pwd);\"}"
+  --args "{\"project_path\":\"C:/Users/<User>/<Project>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
 ```
 
 Use `C:/Users/...` or escaped `C:\\Users\\...` paths. Do not pass sandbox paths
@@ -168,7 +184,7 @@ such as `/c/Users/...` to Windows MATLAB.
 Prefer one long-lived session:
 
 ```bash
-/tmp/simulink-mcp-venv/bin/python clients/mcp_repl.py \
+uv run python clients/mcp_repl.py \
   --url http://host.docker.internal:8000/sse
 ```
 

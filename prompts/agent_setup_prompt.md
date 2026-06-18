@@ -42,29 +42,32 @@ Do the setup in two Windows-host phases:
    sbx policy allow network <SANDBOX_NAME> localhost:<MCP_PORT>
    Example:
    sbx policy allow network my-sandbox localhost:8000
-7. In the sandbox, create a Python environment and install dependencies:
+7. In the sandbox, initialize the Python client environment from the repository root:
+   uv sync
+   A simpler alternative is:
+   export UV_PROJECT_ENVIRONMENT=/tmp/simulink-mcp-toolkit-uv
+   uv sync
+   If uv is unavailable, fall back to:
    python -m venv .venv
    source .venv/bin/activate
    python -m pip install -r clients/requirements.txt
-   If python is unavailable, use python3 for these commands.
+   If python is unavailable, use python3 for the fallback commands.
    In Windows PowerShell, use:
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r .\clients\requirements.txt
-   If activation is blocked, use:
+   uv sync
+   If activation is needed for the fallback path, use:
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    or call .\.venv\Scripts\python.exe directly.
-8. Test the clients after installing clients/requirements.txt:
-   python clients/mcp_repl.py --help
-   python clients/mcp_call.py --help
-   python clients/mcp_batch.py --help
-   In PowerShell, use .\clients\mcp_repl.py, .\clients\mcp_call.py, and .\clients\mcp_batch.py paths.
+8. Test the clients after `uv sync`:
+   uv run python clients/mcp_repl.py --help
+   uv run python clients/mcp_call.py --help
+   uv run python clients/mcp_batch.py --help
+   In PowerShell, use `uv run python .\clients\mcp_repl.py`, `uv run python .\clients\mcp_call.py`, and `uv run python .\clients\mcp_batch.py`.
 9. Test the MCP connection:
-   python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse detect_matlab_toolboxes
+   uv run python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse detect_matlab_toolboxes
 10. Test MATLAB code execution. In JSON arguments, use C:/Users/... paths or escape backslashes as C:\\Users\\...:
-    python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args "{\"project_path\":\"<YOUR_SIMULINK_PROJECT_DIR>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
+    uv run python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args "{\"project_path\":\"<YOUR_SIMULINK_PROJECT_DIR>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
     In PowerShell, prefer single quotes around the JSON:
-    python .\clients\mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args '{"project_path":"<YOUR_SIMULINK_PROJECT_DIR>","code":"v = ver(''MATLAB''); fprintf(''MATLAB %s ready. pwd=%s\\n'', v.Release, pwd);"}'
+    uv run python .\clients\mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args '{"project_path":"<YOUR_SIMULINK_PROJECT_DIR>","code":"v = ver(''MATLAB''); fprintf(''MATLAB %s ready. pwd=%s\n'', v.Release, pwd);"}'
 
 Configuration failure branches:
 - If ConfigureMatlabMcp.bat cannot find MATLAB, ask the user to install MATLAB or rerun with -MatlabExe "C:\path\to\matlab.exe".

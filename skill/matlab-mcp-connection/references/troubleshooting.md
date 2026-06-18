@@ -31,7 +31,14 @@ ModuleNotFoundError: No module named 'mcp'
 ModuleNotFoundError: No module named 'httpx'
 ```
 
-Fix: install `clients/requirements.txt` in an isolated environment.
+Fix: from the repository root, run:
+
+```bash
+uv sync
+```
+
+Then rerun the client command with `uv run python ...`. If `uv` is unavailable,
+install `clients/requirements.txt` in an isolated environment.
 
 ### `python -m venv` fails
 
@@ -48,11 +55,34 @@ environment before trying another setup path:
 rm -rf .venv
 ```
 
-Fix if `uv` is available:
+Preferred fix: use the repo-managed `uv` environment from the repository root:
 
 ```bash
-uv venv /tmp/simulink-mcp-venv --python /usr/bin/python3
-uv pip install --python /tmp/simulink-mcp-venv/bin/python -r clients/requirements.txt
+uv sync
+```
+
+If `uv sync` cannot create `.venv` in the current mounted workspace, use:
+
+```bash
+uv venv /tmp/simulink-mcp-toolkit-venv --python /usr/bin/python3
+source /tmp/simulink-mcp-toolkit-venv/bin/activate
+uv sync --active
+```
+
+A simpler alternative is:
+
+```bash
+export UV_PROJECT_ENVIRONMENT=/tmp/simulink-mcp-toolkit-uv
+uv sync
+```
+
+Then rerun the client command with `uv run python ...`.
+
+Fallback if `uv` is unavailable:
+
+```bash
+python3 -m venv /tmp/simulink-mcp-venv
+/tmp/simulink-mcp-venv/bin/python -m pip install -r clients/requirements.txt
 ```
 
 Avoid system-level `pip install` when Python is PEP 668 protected.
@@ -65,9 +95,15 @@ Symptom:
 error: externally-managed-environment
 ```
 
-Prefer an isolated environment. If `venv` is unavailable, try `uv venv` or
-`virtualenv`. As a last-resort diagnostic-only fallback in a disposable sandbox,
-install to the user site with:
+Prefer the repo-managed `uv` environment first:
+
+```bash
+uv sync
+```
+
+If `uv` is unavailable, prefer an isolated environment with `venv` or
+`virtualenv`. As a last-resort diagnostic-only fallback in a disposable
+sandbox, install to the user site with:
 
 ```bash
 python3 -m pip install --user --break-system-packages -r clients/requirements.txt
