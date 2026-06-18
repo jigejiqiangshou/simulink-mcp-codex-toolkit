@@ -107,41 +107,41 @@ MCP server and verify that the session is usable.
 4. Prepare the sandbox Python client environment:
 
    ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -r clients/requirements.txt
+   uv sync
    ```
 
-   If `python` is unavailable, use `python3`. In Windows PowerShell:
+   Then run the clients through `uv` without manually activating a virtual
+   environment:
 
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r .\clients\requirements.txt
+   ```bash
+   uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
    ```
+
+   If `uv` is unavailable, fall back to `python -m venv .venv`, activate it, and
+   install `clients/requirements.txt`.
 
 5. Run the layered connection check:
 
    ```bash
-   python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
+   uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
    ```
 
    With a real Windows project path, also verify MATLAB execution:
 
    ```bash
-   python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
+   uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
    ```
 
 6. Run a direct MCP handshake:
 
    ```bash
-   python clients/mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
+   uv run python clients/mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
    ```
 
 7. Verify MATLAB code execution with a Windows path, not a sandbox path:
 
    ```bash
-   python clients/mcp_call.py \
+   uv run python clients/mcp_call.py \
      --url http://host.docker.internal:8000/sse \
      evaluate_matlab_code \
      --args "{\"project_path\":\"C:/Users/<User>/<Project>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
@@ -150,7 +150,7 @@ MCP server and verify that the session is usable.
 8. For sustained agent work, use one long-lived session:
 
    ```bash
-   python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
+   uv run python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
    ```
 
 The connection is healthy when `/sse` emits an endpoint event,
@@ -252,7 +252,37 @@ the SSE and message endpoints, typically `/sse` and `/message`.
 
 ## Python Clients
 
-Install dependencies in a Bash-like sandbox shell:
+Initialize the sandbox client environment from the repository root with `uv`:
+
+```bash
+uv sync
+```
+
+Then run the clients through `uv` without manually activating a virtual
+environment:
+
+```bash
+uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
+```
+
+If `uv sync` cannot create `.venv` in the current mounted workspace, create an
+external environment and sync into it instead:
+
+```bash
+uv venv /tmp/simulink-mcp-toolkit-venv --python /usr/bin/python3
+source /tmp/simulink-mcp-toolkit-venv/bin/activate
+uv sync --active
+```
+
+A simpler alternative is to direct `uv` to place the project environment outside
+this repository:
+
+```bash
+export UV_PROJECT_ENVIRONMENT=/tmp/simulink-mcp-toolkit-uv
+uv sync
+```
+
+If `uv` is unavailable, fall back to:
 
 ```bash
 python -m venv .venv
@@ -263,13 +293,13 @@ python -m pip install -r clients/requirements.txt
 In Windows PowerShell, use:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r .\clients\requirements.txt
+uv sync
+uv run python .\clients\mcp_doctor.py --url http://host.docker.internal:8000/sse
 ```
 
-If PowerShell blocks script activation, either allow it for the current process
-or call the virtual environment Python directly:
+If PowerShell blocks script activation for the fallback `venv` path, either
+allow it for the current process or call the virtual environment Python
+directly:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -286,33 +316,33 @@ All clients accept `--url`; the default is
 Run the doctor first when validating a new sandbox-to-Windows connection:
 
 ```bash
-python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
+uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
 ```
 
-If `python` is not available, use `python3`. The doctor checks Python
-dependencies, proxy environment, MCP initialization, available tools, and
-`detect_matlab_toolboxes`. If the MCP handshake fails, it falls back to a raw
-SSE reachability check. To also verify MATLAB code execution with a project
-working directory, pass a real Windows path:
+If `python` is not available, use `python3` for the fallback `venv` commands.
+The doctor checks Python dependencies, proxy environment, MCP initialization,
+available tools, and `detect_matlab_toolboxes`. If the MCP handshake fails, it
+falls back to a raw SSE reachability check. To also verify MATLAB code
+execution with a project working directory, pass a real Windows path:
 
 ```bash
-python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
+uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
 ```
 
 In a Bash-like shell:
 
 ```bash
-python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
-python clients/mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
-python clients/mcp_batch.py --url http://host.docker.internal:8000/sse examples/batch.example.json
+uv run python clients/mcp_repl.py --url http://host.docker.internal:8000/sse
+uv run python clients/mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
+uv run python clients/mcp_batch.py --url http://host.docker.internal:8000/sse examples/batch.example.json
 ```
 
 In Windows PowerShell:
 
 ```powershell
-python .\clients\mcp_repl.py --url http://host.docker.internal:8000/sse
-python .\clients\mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
-python .\clients\mcp_batch.py --url http://host.docker.internal:8000/sse .\examples\batch.example.json
+uv run python .\clients\mcp_repl.py --url http://host.docker.internal:8000/sse
+uv run python .\clients\mcp_call.py --url http://host.docker.internal:8000/sse detect_matlab_toolboxes
+uv run python .\clients\mcp_batch.py --url http://host.docker.internal:8000/sse .\examples\batch.example.json
 ```
 
 Prefer `mcp_repl.py` for real agent work. It keeps one long-lived SSE session
@@ -324,10 +354,11 @@ and reduces reconnect failures.
 
 ## Recovery Notes
 
-- If `python` is not available in the sandbox, use `python3` for the client
-  setup and commands.
-- The client `--help` commands require
-  `python -m pip install -r clients/requirements.txt` first.
+- If `python` is not available in the sandbox, use `python3` for the fallback
+  `venv` setup and commands.
+- The client `--help` commands require `uv sync` first, or
+  `python -m pip install -r clients/requirements.txt` when using the fallback
+  `venv` path.
 - If Node.js/npm is missing during Windows configuration, allow the helper to
   install Node.js 24 or rerun it with `-InstallNode`. Use
   `-NodeSource Aliyun` for the Aliyun mirror or `-NodeSource Official` for
