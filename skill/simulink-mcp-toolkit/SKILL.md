@@ -1,18 +1,22 @@
 ---
 name: simulink-mcp-toolkit
 description: >-
-  Use this skill as the single entrypoint for simulink_mcp_toolkit. It guides
-  an agent through Windows host setup, MATLAB MCP SSE startup, sandbox doctor
-  checks, connection recovery, and safe MATLAB/Simulink operation through the
-  provided Python MCP clients.
+  Use this skill as the consumer-facing entrypoint for simulink_mcp_toolkit,
+  including when this file is copied into a MATLAB/Simulink project's local
+  Claude skills and the toolkit itself is present as a Git submodule. It guides
+  an agent through toolkit root discovery, Windows host setup, MATLAB MCP SSE
+  startup, sandbox doctor checks, connection recovery, and safe MATLAB/Simulink
+  operation through the provided Python MCP clients.
 ---
 
 # Simulink MCP Toolkit
 
-Use this skill as the default entrypoint for this repository. It unifies the
-connection guidance from `matlab-mcp-connection` and the model-operation guidance
-from `simulink-mcp-operation` while preserving the Windows-host and sandbox
-boundary.
+Use this skill as the default entrypoint for this repository and for consumer
+MATLAB/Simulink projects that copy this file into
+`.claude/skills/simulink_mcp_toolkit/SKILL.md`. It routes the agent to the
+`simulink_mcp_toolkit` component, unifies the connection guidance from
+`matlab-mcp-connection` and the model-operation guidance from
+`simulink-mcp-operation`, and preserves the Windows-host and sandbox boundary.
 
 ## Scope
 
@@ -31,19 +35,34 @@ This skill does not replace the Windows scripts or patched gateway. Keep using:
 - `scripts/StartMcpGatewayLoop.bat` for the SSE gateway restart loop.
 - `supergateway_fixed/` as the pinned stdio-to-SSE bridge.
 
-## Toolkit Root
+## Consumer Root And Toolkit Root
 
-When this toolkit is used as a Git submodule in another project, first identify
-the toolkit root, such as `tools/simulink_mcp_toolkit`. Run toolkit commands
-from that directory unless a command explicitly targets the consumer project.
-The Claude skill may be exposed through `.claude/skills`, but the runtime assets
-remain in the submodule:
+This skill may run from two layouts:
+
+- Full toolkit checkout: this file is under `skill/simulink-mcp-toolkit/` inside
+  the toolkit repository.
+- Consumer project copy: this file is copied to
+  `.claude/skills/simulink_mcp_toolkit/SKILL.md`, while the full toolkit
+  repository is a Git submodule such as `tools/simulink_mcp_toolkit`.
+
+Keep these roots separate:
+
+- Consumer root: the MATLAB/Simulink project that owns the model files and local
+  `.claude/skills/` directory.
+- Toolkit root: the `simulink_mcp_toolkit` repository or submodule containing
+  the runtime assets.
+
+Before running toolkit commands, identify the toolkit root. Prefer an existing
+submodule path such as `tools/simulink_mcp_toolkit`; otherwise search for a
+nearby directory containing all of:
 
 - `clients/`
 - `scripts/`
 - `supergateway_fixed/`
 
-Do not assume the consumer project's root is also the toolkit root.
+Do not assume these runtime assets exist next to the copied `SKILL.md`. Run
+toolkit commands from the toolkit root unless a command explicitly targets the
+consumer project.
 
 ## Standard Flow
 
@@ -64,7 +83,7 @@ small MATLAB readiness check.
 ### 2. Configure The Windows Host
 
 If host configuration has not been completed, instruct the user to run this from
-Windows PowerShell in the repository root:
+the toolkit root in Windows PowerShell:
 
 ```powershell
 .\scripts\ConfigureMatlabMcp.bat
@@ -83,7 +102,7 @@ Agentic Toolkit `tools.json`.
 ### 3. Start MATLAB And The SSE Gateway
 
 If the gateway is not known to be running, instruct the user to run this from an
-elevated Windows PowerShell window:
+elevated Windows PowerShell window in the toolkit root:
 
 ```powershell
 .\scripts\StartMatlabMcp.bat
@@ -102,7 +121,7 @@ Administrator.
 
 ### 4. Prepare The Sandbox Client Environment
 
-From the sandbox repository root, prefer `uv`:
+From the sandbox toolkit root, prefer `uv`:
 
 ```bash
 uv sync
@@ -120,7 +139,8 @@ Use the doctor as the readiness oracle:
 uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
 ```
 
-With a real Windows project path, also verify MATLAB execution:
+With a real Windows absolute path to the consumer MATLAB/Simulink project, also
+verify MATLAB execution:
 
 ```bash
 uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse --project-path C:/Users/<User>/<Project>
@@ -180,20 +200,27 @@ Once the doctor passes, switch from setup thinking to model-operation thinking:
 - Keep generated `.slx`, `.mat`, images, and summaries inside the project
   directory.
 
-## On-Demand References
+## Copy-Safe Reference Guidance
 
-Use these existing references instead of loading all detail up front:
+This file must remain useful even when it is copied alone into a consumer
+project's `.claude/skills/simulink_mcp_toolkit/` directory. Do not require
+sibling skill directories or reference files to be present beside the copied
+skill.
 
-- `skill/matlab-mcp-connection/references/setup-and-verification.md` for exact
-  setup commands.
-- `skill/matlab-mcp-connection/references/troubleshooting.md` for connection,
-  proxy, SSE, and MCP transport issues.
-- `skill/simulink-mcp-operation/references/tool-schemas.md` for MCP call shapes.
-- `skill/simulink-mcp-operation/references/simscape-connections.md` for physical
-  network edits.
-- `skill/simulink-mcp-operation/references/tuning-and-simulation.md` for tuning,
-  simulation, and artifact checks.
-- `skill/simulink-mcp-operation/references/validation-checklist.md` before final
-  delivery.
-- `skill/simulink-mcp-operation/references/slx-direct-edit.md` only when the user
-  explicitly requires direct `.slx` archive/XML editing.
+Use these toolkit assets from the toolkit root instead of local skill-relative
+references:
+
+- `scripts/` contains Windows host configuration and startup entrypoints.
+- `clients/mcp_doctor.py` is the readiness and failure-localization oracle.
+- `clients/mcp_repl.py` is the preferred long-lived client for sustained model
+  work.
+- MCP tool names, arguments, and returned block identifiers should come from the
+  live MCP tool list, tool schemas, `model_read`, and `model_query_params`.
+- Simscape physical network edits must use the ports and identifiers returned by
+  the MCP tools; never invent physical port names.
+- Direct `.slx` archive/XML editing is a last resort and only valid when the
+  user explicitly requests it.
+
+If the full toolkit checkout is available, deeper compatibility references may
+exist under `skill/*/references/`, but they are optional. The operational rules
+in this file are the minimum required workflow for copied-skill use.
