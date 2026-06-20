@@ -9,14 +9,18 @@ description: >-
 
 # Simulink MCP Operation
 
-This skill is the lightweight entry point for already-connected MATLAB MCP
-work. It covers how to inspect, edit, simulate, tune, and validate Simulink or
-Simscape models without loading every schema and troubleshooting detail up
-front.
+This compatibility skill is the lightweight entry point for already-connected
+MATLAB MCP work. It covers how to inspect, edit, simulate, tune, and validate
+Simulink or Simscape models without loading every schema and troubleshooting
+detail up front.
+
+For the default end-to-end workflow, prefer `simulink-mcp-toolkit`, which first
+runs the connection and doctor phases and then applies these operation rules.
 
 For MCP setup, Windows host startup, SSE gateway diagnostics, sandbox Python
-client preparation, proxy issues, or network-policy failures, use
-`matlab-mcp-connection` first.
+client preparation, proxy issues, or network-policy failures, return to the
+connection phase in `simulink-mcp-toolkit` or use `matlab-mcp-connection` as the
+focused reference.
 
 ## Scope
 
@@ -33,8 +37,8 @@ Use this skill for:
 
 Do not use this skill as a setup guide for MCP server registration, client
 implementation, gateway startup, sandbox environment variables, network policy,
-or operating-system bootstrap scripts. Use `matlab-mcp-connection` for those
-connection-layer tasks.
+or operating-system bootstrap scripts. Use `simulink-mcp-toolkit` or
+`matlab-mcp-connection` for those connection-layer tasks.
 
 ## MCP Operating Rules
 

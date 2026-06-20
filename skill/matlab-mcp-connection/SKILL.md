@@ -9,12 +9,17 @@ description: >-
 
 # MATLAB MCP Connection
 
-Use this skill for the connection layer before MATLAB or Simulink work starts:
-configure the Windows host, start the SSE gateway, prepare sandbox clients,
-verify MCP handshakes, and diagnose transport failures.
+Use this compatibility skill for the connection layer before MATLAB or Simulink
+work starts: configure the Windows host, start the SSE gateway, prepare sandbox
+clients, verify MCP handshakes, and diagnose transport failures.
+
+For the default end-to-end workflow, prefer `simulink-mcp-toolkit`, which routes
+through this connection guidance and then continues into Simulink operation once
+the doctor checks pass.
 
 For already-connected model inspection, editing, simulation, and validation,
-use `simulink-mcp-operation` after this skill proves the MCP session works.
+continue with the operation phase in `simulink-mcp-toolkit` or use
+`simulink-mcp-operation` as the focused reference.
 
 ## Connection Boundary
 
@@ -74,6 +79,22 @@ Classify failures by layer before changing anything:
 
 Read [references/troubleshooting.md](references/troubleshooting.md) for
 symptoms, causes, and recovery steps.
+
+## Failed Test Guidance
+
+When a connection test fails, give the user the next concrete action:
+
+- Missing or invalid host paths: run `scripts\ConfigureMatlabMcp.bat` on Windows
+  and verify `MATLAB_EXE`, `MCP_SERVER`, `MCP_TOOLS`, and `MCP_PORT`.
+- No `/sse` response or connection refused: run `scripts\StartMatlabMcp.bat` on
+  Windows and wait for `Listening on port <MCP_PORT>`.
+- Firewall rule failure: rerun `scripts\StartMatlabMcp.bat` as Administrator.
+- Sandbox cannot reach the host port: allow `localhost:<MCP_PORT>` with the
+  sandbox network policy command when available.
+- SSE works but MCP initialize or tool calls fail: restart the gateway layer with
+  `R` or `restart` in the `StartMatlabMcp.bat` window before changing client code.
+- MATLAB execution fails: recheck the Simulink Agentic Toolkit `tools.json`,
+  MATLAB session sharing, and Windows absolute `project_path`.
 
 ## Handoff To Operation Skills
 
