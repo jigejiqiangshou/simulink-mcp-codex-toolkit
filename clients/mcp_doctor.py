@@ -24,6 +24,7 @@ class CheckResult:
     status: str
     name: str
     detail: str
+    guidance: str | None = None
 
 
 class Doctor:
@@ -35,20 +36,24 @@ class Doctor:
     def pass_(self, name: str, detail: str) -> None:
         self.results.append(CheckResult("PASS", name, detail))
 
-    def warn(self, name: str, detail: str) -> None:
-        self.results.append(CheckResult("WARN", name, detail))
+    def warn(self, name: str, detail: str, guidance: str | None = None) -> None:
+        self.results.append(CheckResult("WARN", name, detail, guidance))
 
-    def fail(self, name: str, detail: str) -> None:
+    def fail(self, name: str, detail: str, guidance: str | None = None) -> None:
         self.failed = True
-        self.results.append(CheckResult("FAIL", name, detail))
+        self.results.append(CheckResult("FAIL", name, detail, guidance))
 
-    def invalid_input(self, name: str, detail: str) -> None:
+    def invalid_input(
+        self, name: str, detail: str, guidance: str | None = None
+    ) -> None:
         self.invalid = True
-        self.results.append(CheckResult("FAIL", name, detail))
+        self.results.append(CheckResult("FAIL", name, detail, guidance))
 
     def print(self) -> None:
         for result in self.results:
             print(f"[{result.status}] {result.name}: {result.detail}", flush=True)
+            if result.guidance:
+                print(f"  NEXT: {result.guidance}", flush=True)
 
     def exit_code(self) -> int:
         if self.invalid:
@@ -71,6 +76,7 @@ def check_dependencies(doctor: Doctor) -> bool:
             + ", ".join(missing)
             + "; install with `python3 -m pip install -r clients/requirements.txt` "
             + "inside an isolated environment when possible",
+            "from the repository root, run `uv sync` and then rerun this doctor; if uv is unavailable, create a venv and install clients/requirements.txt",
         )
         return False
     doctor.pass_("python dependencies", "mcp, httpx, and anyio are importable")
@@ -116,6 +122,7 @@ def validate_project_path(doctor: Doctor, project_path: str | None) -> bool:
         doctor.invalid_input(
             "project path",
             "placeholder value provided; use a real Windows path such as C:/Users/<User>/<Project>",
+            "replace the placeholder with the actual Windows project directory before testing evaluate_matlab_code",
         )
         return False
 
@@ -123,6 +130,7 @@ def validate_project_path(doctor: Doctor, project_path: str | None) -> bool:
         doctor.invalid_input(
             "project path",
             "sandbox/WSL path provided; MATLAB MCP needs a Windows path such as C:/Users/<User>/<Project>",
+            "convert the sandbox path to the corresponding Windows absolute path and rerun the doctor",
         )
         return False
 
@@ -130,6 +138,7 @@ def validate_project_path(doctor: Doctor, project_path: str | None) -> bool:
         doctor.invalid_input(
             "project path",
             "path is not a Windows absolute path; use C:/Users/... or escaped C:\\\\Users\\\\...",
+            "pass a real Windows absolute project path; do not use relative paths or sandbox mount paths",
         )
         return False
 
@@ -151,12 +160,14 @@ async def check_raw_sse(doctor: Doctor, url: str, timeout: float) -> bool:
                     doctor.fail(
                         "raw SSE",
                         f"expected HTTP 200 from {url}, got {response.status_code}",
+                        "confirm the Windows gateway window shows Listening on port and /sse; if it does, restart the gateway layer with R/restart in StartMatlabMcp.bat",
                     )
                     return False
                 if "text/event-stream" not in content_type:
                     doctor.fail(
                         "raw SSE",
                         f"expected text/event-stream, got {content_type or 'no content-type'}",
+                        "verify that the URL points to the /sse endpoint exposed by StartMcpGatewayLoop.bat, not the /message endpoint or another service",
                     )
                     return False
 
@@ -172,17 +183,26 @@ async def check_raw_sse(doctor: Doctor, url: str, timeout: float) -> bool:
                         )
                         return True
 
-                doctor.fail("raw SSE", "stream ended before endpoint event")
+                doctor.fail(
+                    "raw SSE",
+                    "stream ended before endpoint event",
+                    "restart the gateway layer with R/restart in StartMatlabMcp.bat, then rerun this doctor",
+                )
                 return False
     except httpx.ReadTimeout:
         doctor.fail(
             "raw SSE",
             "timed out before receiving endpoint event; if curl times out after "
             "printing event: endpoint, that is healthy SSE, but this check did not see it",
+            "if the Windows gateway is not showing Listening on port, run scripts\\StartMatlabMcp.bat; if it is running, allow localhost:<MCP_PORT> in the sandbox network policy and retry",
         )
         return False
     except httpx.HTTPError as exc:
-        doctor.fail("raw SSE", f"network error while connecting to {url}: {exc}")
+        doctor.fail(
+            "raw SSE",
+            f"network error while connecting to {url}: {exc}",
+            "start the Windows host with scripts\\StartMatlabMcp.bat, confirm the firewall rule succeeded, and allow localhost:<MCP_PORT> in the sandbox network policy if required",
+        )
         return False
 
 
@@ -208,6 +228,7 @@ async def check_mcp(doctor: Doctor, url: str, project_path: str | None) -> None:
                     doctor.fail(
                         "MCP tools",
                         "detect_matlab_toolboxes is missing from server tool list",
+                        "rerun scripts\\ConfigureMatlabMcp.bat on Windows and verify MCP_TOOLS points to the Simulink Agentic Toolkit tools.json",
                     )
                     return
 
@@ -216,6 +237,7 @@ async def check_mcp(doctor: Doctor, url: str, project_path: str | None) -> None:
                     doctor.warn(
                         "Simulink tools",
                         "missing " + ", ".join(missing_simulink),
+                        "verify the Simulink Agentic Toolkit tools.json path in scripts/config.bat and rerun Windows configuration if needed",
                     )
                 else:
                     doctor.pass_(
@@ -228,6 +250,7 @@ async def check_mcp(doctor: Doctor, url: str, project_path: str | None) -> None:
                     doctor.fail(
                         "detect_matlab_toolboxes",
                         "tool returned isError=true: " + dumps(result.content),
+                        "confirm MATLAB is running with shareMATLABSession and restart the gateway layer with R/restart before retrying",
                     )
                     return
                 doctor.pass_(
@@ -248,6 +271,7 @@ async def check_mcp(doctor: Doctor, url: str, project_path: str | None) -> None:
                         doctor.fail(
                             "evaluate_matlab_code",
                             "tool returned isError=true: " + dumps(eval_result.content),
+                            "verify project_path is a real Windows absolute path, confirm MATLAB can access that directory, then rerun the doctor",
                         )
                     else:
                         doctor.pass_(
@@ -258,9 +282,17 @@ async def check_mcp(doctor: Doctor, url: str, project_path: str | None) -> None:
         sub_errors = "; ".join(
             f"{type(sub).__name__}: {sub}" for sub in exc.exceptions
         )
-        doctor.fail("MCP session", sub_errors)
+        doctor.fail(
+            "MCP session",
+            sub_errors,
+            "if raw SSE passes but MCP initialize fails, restart the gateway layer with R/restart in StartMatlabMcp.bat and rerun this doctor",
+        )
     except BaseException as exc:
-        doctor.fail("MCP session", f"{type(exc).__name__}: {exc}")
+        doctor.fail(
+            "MCP session",
+            f"{type(exc).__name__}: {exc}",
+            "confirm the Windows gateway is using supergateway_fixed, then restart the gateway layer and rerun this doctor",
+        )
 
 
 async def main() -> int:
