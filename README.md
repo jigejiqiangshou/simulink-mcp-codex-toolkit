@@ -4,19 +4,21 @@ Agent-first toolkit for connecting Codex or another sandboxed agent to
 MATLAB/Simulink through MCP.
 
 This repository provides Windows startup scripts, Python SSE clients, a patched
-`supergateway` bridge, reusable agent prompts, a MATLAB MCP connection skill,
-and a Simulink MCP operation skill. The first release target is not a polished
-manual installer. It is a complete enough prompt-and-tool package for an agent
-to set up, connect, verify, and operate MATLAB/Simulink MCP access.
+`supergateway` bridge, reusable agent prompts, and a unified Simulink MCP
+Toolkit skill. The first release target is not a polished manual installer. It
+is a complete enough prompt-and-tool package for an agent to set up, connect,
+verify, recover, and operate MATLAB/Simulink MCP access.
 
 ## What Is Included
 
 - `prompts/agent_setup_prompt.md`: setup prompt for an agent.
 - `prompts/agent_operation_prompt.md`: operation prompt for Simulink MCP work.
-- `skill/matlab-mcp-connection/`: standard Codex skill for setup,
-  connection verification, and MCP/SSE troubleshooting.
-- `skill/simulink-mcp-operation/`: standard Codex skill for already-connected
-  Simulink MCP model work.
+- `skill/simulink-mcp-toolkit/`: unified skill entrypoint for setup,
+  verification, recovery, and operation.
+- `skill/matlab-mcp-connection/`: compatibility and deep-reference skill for
+  setup, connection verification, and MCP/SSE troubleshooting.
+- `skill/simulink-mcp-operation/`: compatibility and deep-reference skill for
+  already-connected Simulink MCP model work.
 - `scripts/`: Windows host scripts for automatic configuration, MATLAB session sharing, and SSE gateway startup.
 - `clients/`: Python MCP clients for sandbox-side calls.
 - `supergateway_fixed/`: local `supergateway` 3.4.3 fork with stdio-to-SSE session cleanup fixes.
@@ -44,14 +46,95 @@ MathWorks setup and reuse only the Simulink operation skill when needed.
 
 ## Agent-First Usage
 
-Give the agent this repository and start with:
+Give the agent this repository and start with the unified skill:
 
 ```text
-Read prompts/agent_setup_prompt.md and skill/matlab-mcp-connection/SKILL.md,
-then follow them. Fill placeholders from the actual Windows host and sandbox
-environment. After setup succeeds, read prompts/agent_operation_prompt.md and
-skill/simulink-mcp-operation/SKILL.md before editing any Simulink model.
+Use skill/simulink-mcp-toolkit/SKILL.md as the operating procedure. Follow it to
+configure the Windows host when needed, run the sandbox doctor checks, recover
+from failed connection tests, and only then operate MATLAB/Simulink models.
 ```
+
+The older `skill/matlab-mcp-connection/` and `skill/simulink-mcp-operation/`
+entries remain as compatibility/deep-reference material, but the unified skill is
+the recommended entrypoint.
+
+## Use As Git Submodule
+
+This toolkit can be published to GitHub and reused from other Simulink projects
+as a Git submodule. Use the full repository as the submodule, then expose only
+the unified skill directory through the consumer project's local Claude skills.
+Do not clone the whole repository directly into `.claude/skills`.
+
+Recommended consumer layout:
+
+```text
+consumer-simulink-project/
+  .claude/
+    skills/
+      simulink-mcp-toolkit -> ../../tools/simulink_mcp_toolkit/skill/simulink-mcp-toolkit
+  tools/
+    simulink_mcp_toolkit/   # Git submodule with this full toolkit repo
+  your_model.slx
+```
+
+Add the submodule from Bash, Git Bash, or WSL:
+
+```bash
+cd /path/to/consumer-simulink-project
+git submodule add <TOOLKIT_GIT_URL> tools/simulink_mcp_toolkit
+git submodule update --init --recursive
+mkdir -p .claude/skills
+ln -s ../../tools/simulink_mcp_toolkit/skill/simulink-mcp-toolkit .claude/skills/simulink-mcp-toolkit
+```
+
+From Windows PowerShell:
+
+```powershell
+git submodule add <TOOLKIT_GIT_URL> tools/simulink_mcp_toolkit
+git submodule update --init --recursive
+New-Item -ItemType Directory -Force .claude\skills | Out-Null
+New-Item -ItemType SymbolicLink -Path .claude\skills\simulink-mcp-toolkit -Target ..\..\tools\simulink_mcp_toolkit\skill\simulink-mcp-toolkit
+```
+
+If symbolic links are blocked on Windows, create a directory junction from the
+consumer project root instead:
+
+```cmd
+mklink /J .claude\skills\simulink-mcp-toolkit tools\simulink_mcp_toolkit\skill\simulink-mcp-toolkit
+```
+
+Use an absolute Windows target path if relative junction targets are unreliable
+in your shell.
+
+Verify the installation:
+
+```bash
+test -f .claude/skills/simulink-mcp-toolkit/SKILL.md
+test -d tools/simulink_mcp_toolkit/clients
+test -d tools/simulink_mcp_toolkit/scripts
+test -d tools/simulink_mcp_toolkit/supergateway_fixed
+```
+
+PowerShell:
+
+```powershell
+Test-Path .claude\skills\simulink-mcp-toolkit\SKILL.md
+Test-Path tools\simulink_mcp_toolkit\clients
+Test-Path tools\simulink_mcp_toolkit\scripts
+Test-Path tools\simulink_mcp_toolkit\supergateway_fixed
+```
+
+When running toolkit commands from a consumer project, change into the submodule
+root first:
+
+```bash
+cd tools/simulink_mcp_toolkit
+uv sync
+uv run python clients/mcp_doctor.py --url http://host.docker.internal:8000/sse
+```
+
+Each consumer checkout still needs local Windows configuration because
+`scripts/config.bat` is machine-specific and intentionally ignored by Git.
 
 The prompts use these placeholders:
 
