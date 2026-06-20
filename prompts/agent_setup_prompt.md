@@ -13,12 +13,13 @@ Repository goal:
 
 Read these files first:
 - README.md
+- skill/simulink-mcp-toolkit/SKILL.md
 - scripts/ConfigureMatlabMcp.bat
 - scripts/ConfigureMatlabMcp.ps1
 - scripts/StartMatlabMcp.bat
 - scripts/StartMcpGatewayLoop.bat
+- clients/mcp_doctor.py
 - clients/mcp_repl.py
-- skill/matlab-mcp-connection/SKILL.md
 - skill/matlab-mcp-connection/references/setup-and-verification.md
 - skill/matlab-mcp-connection/references/troubleshooting.md
 
@@ -62,12 +63,24 @@ Do the setup in two Windows-host phases:
    uv run python clients/mcp_call.py --help
    uv run python clients/mcp_batch.py --help
    In PowerShell, use `uv run python .\clients\mcp_repl.py`, `uv run python .\clients\mcp_call.py`, and `uv run python .\clients\mcp_batch.py`.
-9. Test the MCP connection:
-   uv run python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse detect_matlab_toolboxes
-10. Test MATLAB code execution. In JSON arguments, use C:/Users/... paths or escape backslashes as C:\\Users\\...:
+9. Test the MCP connection with the doctor first:
+   uv run python clients/mcp_doctor.py --url http://host.docker.internal:<MCP_PORT>/sse
+10. Test MATLAB code execution with a real Windows project path. In JSON arguments, use C:/Users/... paths or escape backslashes as C:\\Users\\...:
+    uv run python clients/mcp_doctor.py --url http://host.docker.internal:<MCP_PORT>/sse --project-path <YOUR_SIMULINK_PROJECT_DIR>
+11. If a focused tool call is needed, test the direct handshake:
+    uv run python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse detect_matlab_toolboxes
+12. For manual evaluate_matlab_code testing, use:
     uv run python clients/mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args "{\"project_path\":\"<YOUR_SIMULINK_PROJECT_DIR>\",\"code\":\"v = ver('MATLAB'); fprintf('MATLAB %s ready. pwd=%s\\n', v.Release, pwd);\"}"
     In PowerShell, prefer single quotes around the JSON:
     uv run python .\clients\mcp_call.py --url http://host.docker.internal:<MCP_PORT>/sse evaluate_matlab_code --args '{"project_path":"<YOUR_SIMULINK_PROJECT_DIR>","code":"v = ver(''MATLAB''); fprintf(''MATLAB %s ready. pwd=%s\n'', v.Release, pwd);"}'
+
+Connection failure branches:
+- If config.bat is missing or MCP paths are invalid, ask the user to run scripts\ConfigureMatlabMcp.bat on Windows and report the summary.
+- If raw SSE cannot connect, times out, or returns connection refused, ask the user to run scripts\StartMatlabMcp.bat on Windows and confirm the gateway window shows Listening on port <MCP_PORT>, /sse, and /message.
+- If StartMatlabMcp.bat cannot add the firewall rule, ask the user to rerun it as Administrator.
+- If the Windows gateway is listening but the sandbox still cannot reach host.docker.internal:<MCP_PORT>, ask the user to allow localhost:<MCP_PORT> through the sandbox network policy.
+- If raw SSE works but MCP initialize or tool listing fails, ask the user to restart only the gateway layer with R/restart in scripts\StartMatlabMcp.bat, then rerun clients/mcp_doctor.py.
+- If detect_matlab_toolboxes or evaluate_matlab_code fails, ask the user to verify the Simulink Agentic Toolkit tools.json, MATLAB session sharing, and that project_path is a Windows absolute path.
 
 Configuration failure branches:
 - If ConfigureMatlabMcp.bat cannot find MATLAB, ask the user to install MATLAB or rerun with -MatlabExe "C:\path\to\matlab.exe".

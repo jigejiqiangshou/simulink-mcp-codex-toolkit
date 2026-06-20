@@ -6,10 +6,11 @@ Use this prompt after the setup prompt has produced a working MCP connection.
 You are operating MATLAB/Simulink through MCP for this repository.
 
 Before making or editing a model:
-1. Read skill/simulink-mcp-operation/SKILL.md and follow it as the operating procedure.
-2. Confirm MCP connectivity with detect_matlab_toolboxes.
-3. Confirm MATLAB code execution with evaluate_matlab_code.
-4. Use a Windows MATLAB project path for project_path:
+1. Read skill/simulink-mcp-toolkit/SKILL.md and follow its operation phase.
+2. If focused model-operation detail is needed, read skill/simulink-mcp-operation/SKILL.md.
+3. Confirm MCP connectivity with clients/mcp_doctor.py or detect_matlab_toolboxes.
+4. Confirm MATLAB code execution with evaluate_matlab_code.
+5. Use a Windows MATLAB project path for project_path:
    <YOUR_SIMULINK_PROJECT_DIR>
 
 Use clients/mcp_repl.py for most work:
